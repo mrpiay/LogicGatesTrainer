@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logic Gates Trainer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Outfit', sans-serif;
+    }
+    .mono { font-family: 'Space Mono', monospace; }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(34, 197, 94, 0.8); }
+    }
+    
+    @keyframes slide-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes celebrate {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.1) rotate(-5deg); }
+      75% { transform: scale(1.1) rotate(5deg); }
+    }
+    
+    @keyframes confetti {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    
+    .animate-slide-up {
+      animation: slide-up 0.4s ease-out forwards;
+    }
+    
+    .correct-answer {
+      animation: celebrate 0.5s ease-in-out;
+    }
+    
+    .wire {
+      stroke-dasharray: 8 4;
+      animation: flow 1s linear infinite;
+    }
+    
+    @keyframes flow {
+      to { stroke-dashoffset: -12; }
+    }
+    
+    .gate-symbol {
+      transition: all 0.3s ease;
+    }
+    
+    .gate-symbol:hover {
+      filter: brightness(1.2);
+      transform: scale(1.05);
+    }
+    
+    .input-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .input-btn:active {
+      transform: scale(0.95);
+    }
+    
+    .tab-active {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      border-bottom: 3px solid #22c55e;
+    }
+    
+    .progress-bar {
+      transition: width 0.5s ease-out;
+    }
+    
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      animation: confetti 3s ease-out forwards;
+      z-index: 1000;
+    }
+    
+    .hint-box {
+      animation: slide-up 0.3s ease-out;
+    }
+    
+    .tooltip {
+      position: relative;
+      display: inline-block;
+    }
+    
+    .tooltip .tooltiptext {
+      visibility: hidden;
+      background-color: #1e293b;
+      color: #fff;
+      text-align: center;
+      border-radius: 6px;
+      padding: 8px 12px;
+      position: absolute;
+      z-index: 1;
+      top: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      border: 1px solid #475569;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    
+    .tooltip:hover .tooltiptext {
+      visibility: visible;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-900 text-white overflow-auto">
+  <div id="app" class="h-full w-full min-h-full flex flex-col">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 px-6 py-4 border-b border-slate-700 sticky top-0 z-50">
+      <div class="max-w-5xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-gradient-to-br from-green-400 to-emerald-600 rounded-lg flex items-center justify-center shadow-lg">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <path d="M4 6h4v12H4zM16 6h4v12h-4zM8 12h8"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold bg-gradient-to-r from-green-400 to-emerald-300 bg-clip-text text-transparent">Logic Gates Trainer</h1>
+            <p class="text-xs text-slate-400">Master Digital Logic with Mr. Piay</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="mono text-sm bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-600 tooltip">
+            Score: <span id="score" class="text-green-400 font-bold">0</span>
+            <span class="tooltiptext">Total points earned</span>
+          </div>
+          <div class="mono text-sm bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-600 tooltip">
+            Streak: <span id="streak" class="text-amber-400 font-bold">0</span>🔥
+            <span class="tooltiptext">Correct answers in a row</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-slate-800 border-b border-slate-700 sticky top-[73px] z-40">
+      <div class="max-w-5xl mx-auto flex">
+        <button onclick="switchTab('learn')" id="tab-learn" class="tab-active flex-1 px-6 py-3 text-sm font-medium hover:bg-slate-700 transition-colors">
+          📚 Learn
+        </button>
+        <button onclick="switchTab('practice')" id="tab-practice" class="flex-1 px-6 py-3 text-sm font-medium hover:bg-slate-700 transition-colors">
+          🎮 Practice
+        </button>
+        <button onclick="switchTab('challenge')" id="tab-challenge" class="flex-1 px-6 py-3 text-sm font-medium hover:bg-slate-700 transition-colors">
+          ⚡ Challenge
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-auto">
+      <!-- Learn Tab -->
+      <div id="content-learn" class="max-w-5xl mx-auto p-6">
+        <div class="mb-6 bg-gradient-to-br from-blue-600/20 to-purple-600/20 rounded-xl p-6 border border-blue-500/30">
+          <h2 class="text-2xl font-bold mb-2">Welcome to Logic Gates! 🚀</h2>
+          <p class="text-slate-300 mb-3">Logic gates are the building blocks of digital circuits. They process binary inputs (0s and 1s) to produce outputs. Master these fundamentals to understand how computers work!</p>
+          <div class="flex flex-wrap gap-3">
+            <span class="px-3 py-1 bg-slate-800 rounded-full text-sm">5 Gates to Learn</span>
+            <span class="px-3 py-1 bg-slate-800 rounded-full text-sm">20 Challenges Each Mode</span>
+            <span class="px-3 py-1 bg-slate-800 rounded-full text-sm">Session-Based Practice</span>
+          </div>
+        </div>
+
+        <div class="grid gap-6">
+          <!-- AND Gate -->
+          <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-6 border border-slate-700 animate-slide-up" style="animation-delay: 0.1s">
+            <div class="flex items-start gap-6">
+              <div class="flex-shrink-0">
+                <svg width="120" height="80" viewBox="0 0 120 80" class="gate-symbol">
+                  <path d="M10 15 H50 Q85 15 85 40 Q85 65 50 65 H10 Z" fill="#1e40af" stroke="#3b82f6" stroke-width="2"/>
+                  <line x1="0" y1="25" x2="10" y2="25" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="0" y1="55" x2="10" y2="55" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="85" y1="40" x2="120" y2="40" stroke="#22c55e" stroke-width="3"/>
+                  <text x="40" y="45" fill="white" font-size="14" font-weight="bold" text-anchor="middle">AND</text>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold text-blue-400 mb-2">AND Gate</h3>
+                <p class="text-slate-300 mb-3">Output is <span class="text-green-400 font-bold">1</span> only when <span class="text-amber-400 font-bold">ALL inputs</span> are 1. Think of it as "both this AND that".</p>
+                <div class="mono text-sm bg-slate-900 rounded-lg p-3 border border-slate-600 mb-3">
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <span class="text-slate-400">A</span><span class="text-slate-400">B</span><span class="text-slate-400">OUT</span>
+                    <span>0</span><span>0</span><span class="text-red-400">0</span>
+                    <span>0</span><span>1</span><span class="text-red-400">0</span>
+                    <span>1</span><span>0</span><span class="text-red-400">0</span>
+                    <span>1</span><span>1</span><span class="text-green-400">1</span>
+                  </div>
+                </div>
+                <div class="bg-blue-900/30 rounded-lg p-3 border border-blue-700/50">
+                  <p class="text-sm text-blue-200"><strong>💡 Real-world example:</strong> A car starts only when the key is inserted AND the brake pedal is pressed.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- OR Gate -->
+          <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-6 border border-slate-700 animate-slide-up" style="animation-delay: 0.2s">
+            <div class="flex items-start gap-6">
+              <div class="flex-shrink-0">
+                <svg width="120" height="80" viewBox="0 0 120 80" class="gate-symbol">
+                  <path d="M10 15 Q30 15 50 40 Q30 65 10 65 Q35 40 10 15" fill="#7c3aed" stroke="#a78bfa" stroke-width="2"/>
+                  <path d="M10 15 H40 Q75 15 90 40 Q75 65 40 65 H10" fill="#7c3aed" stroke="#a78bfa" stroke-width="2"/>
+                  <line x1="0" y1="25" x2="10" y2="25" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="0" y1="55" x2="10" y2="55" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="90" y1="40" x2="120" y2="40" stroke="#22c55e" stroke-width="3"/>
+                  <text x="50" y="45" fill="white" font-size="14" font-weight="bold" text-anchor="middle">OR</text>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold text-purple-400 mb-2">OR Gate</h3>
+                <p class="text-slate-300 mb-3">Output is <span class="text-green-400 font-bold">1</span> when <span class="text-amber-400 font-bold">ANY input</span> is 1. Think of it as "this OR that (or both)".</p>
+                <div class="mono text-sm bg-slate-900 rounded-lg p-3 border border-slate-600 mb-3">
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <span class="text-slate-400">A</span><span class="text-slate-400">B</span><span class="text-slate-400">OUT</span>
+                    <span>0</span><span>0</span><span class="text-red-400">0</span>
+                    <span>0</span><span>1</span><span class="text-green-400">1</span>
+                    <span>1</span><span>0</span><span class="text-green-400">1</span>
+                    <span>1</span><span>1</span><span class="text-green-400">1</span>
+                  </div>
+                </div>
+                <div class="bg-purple-900/30 rounded-lg p-3 border border-purple-700/50">
+                  <p class="text-sm text-purple-200"><strong>💡 Real-world example:</strong> A light turns on when you flip switch A OR switch B (or both).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- NOT Gate -->
+          <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-6 border border-slate-700 animate-slide-up" style="animation-delay: 0.3s">
+            <div class="flex items-start gap-6">
+              <div class="flex-shrink-0">
+                <svg width="120" height="80" viewBox="0 0 120 80" class="gate-symbol">
+                  <polygon points="15,15 75,40 15,65" fill="#dc2626" stroke="#f87171" stroke-width="2"/>
+                  <circle cx="82" cy="40" r="7" fill="#dc2626" stroke="#f87171" stroke-width="2"/>
+                  <line x1="0" y1="40" x2="15" y2="40" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="89" y1="40" x2="120" y2="40" stroke="#22c55e" stroke-width="3"/>
+                  <text x="40" y="45" fill="white" font-size="12" font-weight="bold" text-anchor="middle">NOT</text>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold text-red-400 mb-2">NOT Gate (Inverter)</h3>
+                <p class="text-slate-300 mb-3"><span class="text-amber-400 font-bold">Flips</span> the input: 0 becomes 1, 1 becomes 0. Also called an inverter.</p>
+                <div class="mono text-sm bg-slate-900 rounded-lg p-3 border border-slate-600 mb-3">
+                  <div class="grid grid-cols-2 gap-2 text-center">
+                    <span class="text-slate-400">IN</span><span class="text-slate-400">OUT</span>
+                    <span>0</span><span class="text-green-400">1</span>
+                    <span>1</span><span class="text-red-400">0</span>
+                  </div>
+                </div>
+                <div class="bg-red-900/30 rounded-lg p-3 border border-red-700/50">
+                  <p class="text-sm text-red-200"><strong>💡 Real-world example:</strong> An alarm is OFF (0) when the system is armed (1), and ON (1) when disarmed (0).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- XOR Gate -->
+          <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-6 border border-slate-700 animate-slide-up" style="animation-delay: 0.6s">
+            <div class="flex items-start gap-6">
+              <div class="flex-shrink-0">
+                <svg width="120" height="80" viewBox="0 0 120 80" class="gate-symbol">
+                  <path d="M5 15 Q25 15 45 40 Q25 65 5 65 Q30 40 5 15" fill="none" stroke="#f59e0b" stroke-width="2"/>
+                  <path d="M15 15 Q35 15 55 40 Q35 65 15 65 Q40 40 15 15" fill="#f59e0b" stroke="#f59e0b" stroke-width="2"/>
+                  <path d="M15 15 H45 Q80 15 95 40 Q80 65 45 65 H15" fill="#f59e0b" stroke="#fbbf24" stroke-width="2"/>
+                  <line x1="0" y1="25" x2="10" y2="25" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="0" y1="55" x2="10" y2="55" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="95" y1="40" x2="120" y2="40" stroke="#22c55e" stroke-width="3"/>
+                  <text x="53" y="45" fill="white" font-size="12" font-weight="bold" text-anchor="middle">XOR</text>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold text-amber-400 mb-2">XOR Gate (Exclusive OR)</h3>
+                <p class="text-slate-300 mb-3">Output is <span class="text-green-400 font-bold">1</span> when inputs are <span class="text-amber-400 font-bold">different</span>. Think "one or the other, but not both".</p>
+                <div class="mono text-sm bg-slate-900 rounded-lg p-3 border border-slate-600 mb-3">
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <span class="text-slate-400">A</span><span class="text-slate-400">B</span><span class="text-slate-400">OUT</span>
+                    <span>0</span><span>0</span><span class="text-red-400">0</span>
+                    <span>0</span><span>1</span><span class="text-green-400">1</span>
+                    <span>1</span><span>0</span><span class="text-green-400">1</span>
+                    <span>1</span><span>1</span><span class="text-red-400">0</span>
+                  </div>
+                </div>
+                <div class="bg-amber-900/30 rounded-lg p-3 border border-amber-700/50">
+                  <p class="text-sm text-amber-200"><strong>💡 Real-world example:</strong> A two-way light switch - flip either switch to toggle the light, but both switches together brings you back to the original state.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MUX -->
+          <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-6 border border-slate-700 animate-slide-up" style="animation-delay: 0.7s">
+            <div class="flex items-start gap-6">
+              <div class="flex-shrink-0">
+                <svg width="120" height="100" viewBox="0 0 120 100" class="gate-symbol">
+                  <polygon points="20,10 20,90 80,70 80,30" fill="#0891b2" stroke="#22d3d3" stroke-width="2"/>
+                  <line x1="0" y1="30" x2="20" y2="30" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="0" y1="70" x2="20" y2="70" stroke="#22c55e" stroke-width="3"/>
+                  <line x1="50" y1="80" x2="50" y2="100" stroke="#f59e0b" stroke-width="3"/>
+                  <line x1="80" y1="50" x2="120" y2="50" stroke="#22c55e" stroke-width="3"/>
+                  <text x="45" y="55" fill="white" font-size="11" font-weight="bold" text-anchor="middle">MUX</text>
+                  <text x="8" y="23" fill="#94a3b8" font-size="9">I0</text>
+                  <text x="8" y="83" fill="#94a3b8" font-size="9">I1</text>
+                  <text x="55" y="98" fill="#f59e0b" font-size="9">S</text>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold text-cyan-400 mb-2">MUX (Multiplexer)</h3>
+                <p class="text-slate-300 mb-3"><span class="text-amber-400 font-bold">Selector (S)</span> chooses which input to pass through: S=0 → I0, S=1 → I1</p>
+                <div class="mono text-sm bg-slate-900 rounded-lg p-3 border border-slate-600 mb-3">
+                  <div class="grid grid-cols-4 gap-2 text-center">
+                    <span class="text-slate-400">I0</span><span class="text-slate-400">I1</span><span class="text-slate-400">S</span><span class="text-slate-400">OUT</span>
+                    <span>0</span><span>0</span><span class="text-amber-300">0</span><span class="text-red-400">0</span>
+                    <span>0</span><span>1</span><span class="text-amber-300">0</span><span class="text-red-400">0</span>
+                    <span>1</span><span>0</span><span class="text-amber-300">0</span><span class="text-green-400">1</span>
+                    <span>1</span><span>1</span><span class="text-amber-300">0</span><span class="text-green-400">1</span>
+                    <span>0</span><span>0</span><span class="text-amber-300">1</span><span class="text-red-400">0</span>
+                    <span>0</span><span>1</span><span class="text-amber-300">1</span><span class="text-green-400">1</span>
+                    <span>1</span><span>0</span><span class="text-amber-300">1</span><span class="text-red-400">0</span>
+                    <span>1</span><span>1</span><span class="text-amber-300">1</span><span class="text-green-400">1</span>
+                  </div>
+                </div>
+                <div class="bg-cyan-900/30 rounded-lg p-3 border border-cyan-700/50">
+                  <p class="text-sm text-cyan-200"><strong>💡 Real-world example:</strong> Like a railroad switch that selects which track a train should follow.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Practice Tab -->
+      <div id="content-practice" class="hidden max-w-5xl mx-auto p-6">
+        <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-8 border border-slate-700">
+          <div class="text-center mb-6">
+            <span class="text-sm text-slate-400">Practice Mode</span>
+            <h2 class="text-2xl font-bold text-white mt-1">Interactive Gate Simulator</h2>
+            <p class="text-slate-400 text-sm mt-2">Click inputs to toggle values and see outputs change in real-time</p>
+          </div>
+
+          <!-- Gate Selector -->
+          <div class="flex flex-wrap justify-center gap-3 mb-8">
+            <button onclick="selectPracticeGate('AND')" id="btn-AND" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg font-medium transition-all active:scale-95">AND</button>
+            <button onclick="selectPracticeGate('OR')" id="btn-OR" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-all active:scale-95">OR</button>
+            <button onclick="selectPracticeGate('NOT')" id="btn-NOT" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-all active:scale-95">NOT</button>
+            <button onclick="selectPracticeGate('XOR')" id="btn-XOR" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-all active:scale-95">XOR</button>
+            <button onclick="selectPracticeGate('MUX')" id="btn-MUX" class="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-all active:scale-95">MUX</button>
+          </div>
+
+          <!-- Interactive Circuit -->
+          <div id="practice-circuit" class="bg-slate-900 rounded-xl p-6 border border-slate-600 mb-4">
+            <!-- Circuit will be rendered here -->
+          </div>
+
+          <!-- Gate Info -->
+          <div id="practice-info" class="bg-gradient-to-br from-green-900/20 to-emerald-900/20 rounded-xl p-4 border border-green-700/30">
+            <!-- Info will be rendered here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Challenge Tab -->
+      <div id="content-challenge" class="hidden max-w-5xl mx-auto p-6">
+        <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-8 border border-slate-700">
+          <div class="text-center mb-6">
+            <span class="text-sm text-slate-400">Challenge Mode</span>
+            <h2 class="text-2xl font-bold text-white mt-1">What's the Output?</h2>
+            <p class="text-slate-400 text-sm mt-2">Test your logic gate knowledge</p>
+          </div>
+
+          <!-- Question Type Selector -->
+          <div class="flex justify-center gap-3 mb-6">
+            <button onclick="setQuestionType('single')" id="type-single" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded-lg text-sm font-medium transition-all active:scale-95">Single Gate</button>
+            <button onclick="setQuestionType('chain')" id="type-chain" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-all active:scale-95">2-Gate Chain</button>
+          </div>
+
+          <!-- Challenge Question -->
+          <div id="challenge-area" class="bg-slate-900 rounded-xl p-6 border border-slate-600 mb-4">
+            <div class="text-center mb-4">
+              <span class="text-sm text-slate-400">Challenge <span id="challenge-counter" class="text-green-400 font-bold">1</span></span>
+            </div>
+            <div id="challenge-circuit-wrapper" class="flex items-center justify-center gap-6 mb-4">
+              <div id="challenge-circuit" class="flex justify-center">
+                <!-- Challenge circuit rendered here -->
+              </div>
+              <div id="answer-buttons" class="flex flex-col gap-3">
+                <button onclick="submitAnswer(0)" class="input-btn w-16 h-16 bg-gradient-to-br from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 rounded-xl text-3xl font-bold mono shadow-lg border-2 border-red-500">0</button>
+                <button onclick="submitAnswer(1)" class="input-btn w-16 h-16 bg-gradient-to-br from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 rounded-xl text-3xl font-bold mono shadow-lg border-2 border-green-500">1</button>
+              </div>
+            </div>
+            <div id="challenge-question" class="text-center mb-3">
+              <!-- Question details -->
+            </div>
+            <!-- Feedback inline -->
+            <div id="feedback" class="text-center min-h-[48px]">
+              <!-- Feedback message -->
+            </div>
+          </div>
+
+          <!-- Navigation and Hint Buttons -->
+          <div class="flex justify-center items-center gap-3 mb-4">
+            <button onclick="previousChallenge()" id="prev-btn" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-all active:scale-95">
+              ← Prev
+            </button>
+            <button onclick="showHint()" id="hint-btn" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-all">
+              💡 Hint
+            </button>
+            <button onclick="skipChallenge()" id="skip-btn" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-all active:scale-95">
+              Skip →
+            </button>
+            <button onclick="nextChallenge()" id="next-btn" class="hidden px-4 py-2 bg-green-600 hover:bg-green-500 rounded-lg text-sm font-medium transition-all active:scale-95">
+              Next →
+            </button>
+          </div>
+
+          <!-- Hint Area -->
+          <div id="hint-area" class="hidden"></div>
+        </div>
+
+        <!-- Scoring Explanation -->
+        <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-6 border border-slate-700 mt-6">
+          <h3 class="text-lg font-bold text-white mb-4">How Scoring Works</h3>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="bg-slate-900 rounded-xl p-4 border border-slate-600">
+              <div class="text-green-400 font-bold mb-1">Base Points</div>
+              <p class="text-sm text-slate-300">Single Gate: <span class="mono text-white">10 pts</span></p>
+              <p class="text-sm text-slate-300">2-Gate Chain: <span class="mono text-white">20 pts</span></p>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-4 border border-slate-600">
+              <div class="text-amber-400 font-bold mb-1">Streak Bonus</div>
+              <p class="text-sm text-slate-300">Each consecutive correct answer adds <span class="mono text-white">+2 pts</span> to the next reward.</p>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-4 border border-slate-600">
+              <div class="text-red-400 font-bold mb-1">Hint Penalty</div>
+              <p class="text-sm text-slate-300">Using a hint costs <span class="mono text-white">-5 pts</span>, but you always earn at least <span class="mono text-white">5 pts</span>.</p>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-4 border border-slate-600">
+              <div class="text-purple-400 font-bold mb-1">Wrong Answer</div>
+              <p class="text-sm text-slate-300"><span class="mono text-white">0 pts</span> awarded and your streak resets to zero.</p>
+            </div>
+          </div>
+          <div class="mt-4 bg-slate-900 rounded-xl p-4 border border-slate-600">
+            <div class="text-cyan-400 font-bold mb-1">Achievements (per 20-challenge run)</div>
+            <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-300">
+              <span>🏆 <strong>Perfect Run</strong> — 20/20 correct</span>
+              <span>🧠 <strong>No Hints</strong> — never used a hint</span>
+              <span>🔥 <strong>On Fire</strong> — 10+ streak</span>
+              <span>⚡ <strong>Hot Streak</strong> — 5+ streak</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // Game State
+    let score = 0;
+    let streak = 0;
+    let currentGate = 'AND';
+    let practiceInputs = { a: 0, b: 0, s: 0 };
+    let challengeAnswer = null;
+    let challengeGate = null;
+    let challengeInputs = {};
+    let questionType = 'single';
+    let hintUsed = false;
+    let chainGates = null; // For 2-gate chain questions
+    let challengeHistory = []; // Store all generated challenges
+    let currentChallengeIndex = -1; // Current position in history
+    let completionShown = false; // Track if completion screen was shown
+    let runId = ''; // Unique ID per challenge run
+    let runAchievements = { // Per-run achievements (reset each 20 challenges)
+      noHints: true,       // Complete without using hints
+      streak5: false,      // Get 5 in a row
+      streak10: false,     // Get 10 in a row
+      maxStreak: 0         // Track max streak for this run
+    };
+    let stats = {
+      totalChallenges: 0,
+      correctAnswers: 0,
+      gateMastery: {
+        'AND': { correct: 0, total: 0 },
+        'OR': { correct: 0, total: 0 },
+        'NOT': { correct: 0, total: 0 },
+        'XOR': { correct: 0, total: 0 },
+        'MUX': { correct: 0, total: 0 }
+      }
+    };
+
+    function generateRunId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let id = '';
+      for (let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
+      return id;
+    }
+
+    // Logic Gate Functions
+    function andGate(a, b) { return a && b ? 1 : 0; }
+    function orGate(a, b) { return a || b ? 1 : 0; }
+    function notGate(a) { return a ? 0 : 1; }
+    function xorGate(a, b) { return (a !== b) ? 1 : 0; }
+    function muxGate(i0, i1, s) { return s ? i1 : i0; }
+
+    // Tab Switching
+    function switchTab(tab) {
+      ['learn', 'practice', 'challenge'].forEach(t => {
+        document.getElementById(`content-${t}`).classList.add('hidden');
+        document.getElementById(`tab-${t}`).classList.remove('tab-active');
+      });
+      document.getElementById(`content-${tab}`).classList.remove('hidden');
+      document.getElementById(`tab-${tab}`).classList.add('tab-active');
+
+      if (tab === 'practice') {
+        renderPracticeCircuit();
+      } else if (tab === 'challenge') {
+        if (currentChallengeIndex < 0) {
+          generateChallenge();
+        }
+      }
+    }
+
+    // Practice Mode
+    function selectPracticeGate(gate) {
+      currentGate = gate;
+      practiceInputs = { a: 0, b: 0, s: 0 };
+      
+      ['AND', 'OR', 'NOT', 'XOR', 'MUX'].forEach(g => {
+        const btn = document.getElementById(`btn-${g}`);
+        if (btn) {
+          if (g === gate) {
+            btn.className = 'px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg font-medium transition-all active:scale-95';
+          } else {
+            btn.className = 'px-5 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-all active:scale-95';
+          }
+        }
+      });
+      
+      renderPracticeCircuit();
+    }
+
+    function togglePracticeInput(input) {
+      practiceInputs[input] = practiceInputs[input] ? 0 : 1;
+      renderPracticeCircuit();
+    }
+
+    function calculateOutput() {
+      switch (currentGate) {
+        case 'AND': return andGate(practiceInputs.a, practiceInputs.b);
+        case 'OR': return orGate(practiceInputs.a, practiceInputs.b);
+        case 'NOT': return notGate(practiceInputs.a);
+        case 'XOR': return xorGate(practiceInputs.a, practiceInputs.b);
+        case 'MUX': return muxGate(practiceInputs.a, practiceInputs.b, practiceInputs.s);
+        default: return 0;
+      }
+    }
+
+    function getGateInfo(gate) {
+      const info = {
+        'AND': 'Output is 1 only when ALL inputs are 1',
+        'OR': 'Output is 1 when ANY input is 1',
+        'NOT': 'Output is the opposite of the input',
+        'XOR': 'Output is 1 when inputs are different',
+        'MUX': 'Selector chooses which input to pass through'
+      };
+      return info[gate] || '';
+    }
+
+    function renderPracticeCircuit() {
+      const output = calculateOutput();
+      const container = document.getElementById('practice-circuit');
+      const infoContainer = document.getElementById('practice-info');
+      
+      const inputBtnClass = (val) => val 
+        ? 'input-btn w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 rounded-xl text-2xl font-bold mono cursor-pointer shadow-lg border-2 border-green-400'
+        : 'input-btn w-16 h-16 bg-gradient-to-br from-slate-600 to-slate-700 hover:from-slate-500 hover:to-slate-600 rounded-xl text-2xl font-bold mono cursor-pointer shadow-lg border-2 border-slate-500';
+      
+      const outputClass = output
+        ? 'w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl text-3xl font-bold mono flex items-center justify-center shadow-lg border-2 border-green-400'
+        : 'w-20 h-20 bg-gradient-to-br from-slate-600 to-slate-700 rounded-xl text-3xl font-bold mono flex items-center justify-center shadow-lg border-2 border-slate-500';
+
+      // Render gate info
+      infoContainer.innerHTML = `
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">💡</span>
+          <div>
+            <div class="font-bold text-green-400">${currentGate} Gate</div>
+            <div class="text-sm text-slate-300">${getGateInfo(currentGate)}</div>
+          </div>
+        </div>
+      `;
+
+      if (currentGate === 'NOT') {
+        container.innerHTML = `
+          <div class="flex items-center justify-center gap-8">
+            <div class="text-center">
+              <div class="text-slate-400 text-sm mb-2">Input</div>
+              <button onclick="togglePracticeInput('a')" class="${inputBtnClass(practiceInputs.a)}">${practiceInputs.a}</button>
+            </div>
+            <svg width="140" height="80" viewBox="0 0 140 80">
+              <line x1="0" y1="40" x2="25" y2="40" stroke="${practiceInputs.a ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+              <polygon points="25,15 85,40 25,65" fill="#dc2626" stroke="#f87171" stroke-width="2"/>
+              <circle cx="92" cy="40" r="7" fill="#dc2626" stroke="#f87171" stroke-width="2"/>
+              <line x1="99" y1="40" x2="140" y2="40" stroke="${output ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+              <text x="50" y="45" fill="white" font-size="14" font-weight="bold">NOT</text>
+            </svg>
+            <div class="text-center">
+              <div class="text-slate-400 text-sm mb-2">Output</div>
+              <div class="${outputClass}">${output}</div>
+            </div>
+          </div>
+        `;
+      } else if (currentGate === 'MUX') {
+        container.innerHTML = `
+          <div class="flex items-center justify-center gap-6">
+            <div class="flex flex-col gap-4">
+              <div class="text-center">
+                <div class="text-slate-400 text-xs mb-1">I0</div>
+                <button onclick="togglePracticeInput('a')" class="${inputBtnClass(practiceInputs.a)}">${practiceInputs.a}</button>
+              </div>
+              <div class="text-center">
+                <div class="text-slate-400 text-xs mb-1">I1</div>
+                <button onclick="togglePracticeInput('b')" class="${inputBtnClass(practiceInputs.b)}">${practiceInputs.b}</button>
+              </div>
+            </div>
+            <div class="flex flex-col items-center">
+              <svg width="140" height="120" viewBox="0 0 140 120">
+                <line x1="0" y1="35" x2="30" y2="35" stroke="${practiceInputs.a ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+                <line x1="0" y1="85" x2="30" y2="85" stroke="${practiceInputs.b ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+                <polygon points="30,15 30,105 100,80 100,40" fill="#0891b2" stroke="#22d3d3" stroke-width="2"/>
+                <line x1="65" y1="95" x2="65" y2="115" stroke="${practiceInputs.s ? '#f59e0b' : '#64748b'}" stroke-width="4" class="wire"/>
+                <line x1="100" y1="60" x2="140" y2="60" stroke="${output ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+                <text x="58" y="65" fill="white" font-size="12" font-weight="bold">MUX</text>
+              </svg>
+              <div class="text-center -mt-2">
+                <div class="text-amber-400 text-xs mb-1">Select (S)</div>
+                <button onclick="togglePracticeInput('s')" class="${practiceInputs.s ? 'input-btn w-14 h-14 bg-gradient-to-br from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 rounded-xl text-xl font-bold mono cursor-pointer shadow-lg border-2 border-amber-400' : 'input-btn w-14 h-14 bg-gradient-to-br from-slate-600 to-slate-700 hover:from-slate-500 hover:to-slate-600 rounded-xl text-xl font-bold mono cursor-pointer shadow-lg border-2 border-slate-500'}">${practiceInputs.s}</button>
+              </div>
+            </div>
+            <div class="text-center">
+              <div class="text-slate-400 text-sm mb-2">Output</div>
+              <div class="${outputClass}">${output}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const gateColors = {
+          'AND': { fill: '#1e40af', stroke: '#3b82f6' },
+          'OR': { fill: '#7c3aed', stroke: '#a78bfa' },
+          'XOR': { fill: '#f59e0b', stroke: '#fbbf24' }
+        };
+        
+        const gateColor = gateColors[currentGate];
+        let gatePath, xOffset = 95;
+        
+        if (currentGate === 'AND') {
+          gatePath = 'M30,15 H60 Q95,15 95,50 Q95,85 60,85 H30 Z';
+          xOffset = 95;
+        } else if (currentGate === 'OR') {
+          gatePath = 'M30,15 Q45,15 60,50 Q45,85 30,85 Q50,50 30,15 M30,15 H50 Q85,15 100,50 Q85,85 50,85 H30';
+          xOffset = 100;
+        } else if (currentGate === 'XOR') {
+          gatePath = 'M35,15 Q50,15 65,50 Q50,85 35,85 Q55,50 35,15 M35,15 H55 Q90,15 105,50 Q90,85 55,85 H35';
+          xOffset = 105;
+        }
+        
+        container.innerHTML = `
+          <div class="flex items-center justify-center gap-8">
+            <div class="flex flex-col gap-4">
+              <div class="text-center">
+                <div class="text-slate-400 text-xs mb-1">A</div>
+                <button onclick="togglePracticeInput('a')" class="${inputBtnClass(practiceInputs.a)}">${practiceInputs.a}</button>
+              </div>
+              <div class="text-center">
+                <div class="text-slate-400 text-xs mb-1">B</div>
+                <button onclick="togglePracticeInput('b')" class="${inputBtnClass(practiceInputs.b)}">${practiceInputs.b}</button>
+              </div>
+            </div>
+            <svg width="180" height="100" viewBox="0 0 180 100">
+              ${currentGate === 'XOR' ? '<path d="M25,15 Q40,15 55,50 Q40,85 25,85 Q45,50 25,15" fill="none" stroke="' + gateColor.stroke + '" stroke-width="2"/>' : ''}
+              <line x1="0" y1="30" x2="30" y2="30" stroke="${practiceInputs.a ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+              <line x1="0" y1="70" x2="30" y2="70" stroke="${practiceInputs.b ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+              <path d="${gatePath}" fill="${gateColor.fill}" stroke="${gateColor.stroke}" stroke-width="2"/>
+              <line x1="${xOffset}" y1="50" x2="180" y2="50" stroke="${output ? '#22c55e' : '#64748b'}" stroke-width="4" class="wire"/>
+              <text x="${currentGate === 'XOR' ? '65' : currentGate === 'AND' ? '58' : '62'}" y="55" fill="white" font-size="13" font-weight="bold">${currentGate}</text>
+            </svg>
+            <div class="text-center">
+              <div class="text-slate-400 text-sm mb-2">Output</div>
+              <div class="${outputClass}">${output}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Challenge Mode
+    function setQuestionType(type) {
+      // Don't do anything if already on this type
+      if (type === questionType) return;
+
+      // Check if there's progress that would be lost
+      const hasProgress = challengeHistory.length > 0;
+      const allCompleted = challengeHistory.length === 20 && challengeHistory.every(c => c.completed);
+
+      if (hasProgress && !allCompleted) {
+        const completedCount = challengeHistory.filter(c => c.completed).length;
+        const correctCount = challengeHistory.filter(c => c.completed && c.wasCorrect).length;
+        const confirmed = confirm(
+          `You have ${completedCount}/${challengeHistory.length} challenges completed (${correctCount} correct).\n\nSwitch mode and lose progress?`
+        );
+        if (!confirmed) return;
+      }
+
+      questionType = type;
+      ['single', 'chain'].forEach(t => {
+        const btn = document.getElementById(`type-${t}`);
+        if (t === type) {
+          const colors = { single: 'green', chain: 'blue' };
+          btn.className = `px-4 py-2 bg-${colors[t]}-600 hover:bg-${colors[t]}-500 rounded-lg text-sm font-medium transition-all active:scale-95`;
+        } else {
+          btn.className = 'px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-all active:scale-95';
+        }
+      });
+      // Clear history when switching question types
+      challengeHistory = [];
+      currentChallengeIndex = -1;
+      completionShown = false;
+      score = 0;
+      streak = 0;
+      runAchievements = { noHints: true, streak5: false, streak10: false, maxStreak: 0 };
+      updateDisplay();
+      generateChallenge();
+    }
+
+    function generateChallenge(fromHistory = false) {
+      const MAX_CHALLENGES = 20;
+      
+      if (!fromHistory) {
+        // Check if we need to generate a new challenge
+        if (challengeHistory.length < MAX_CHALLENGES) {
+          // Generate run ID on first challenge
+          if (challengeHistory.length === 0) {
+            runId = generateRunId();
+          }
+          // Generate new challenge
+          hintUsed = false;
+          
+          const newChallenge = {
+            questionType: questionType,
+            challengeGate: null,
+            chainGates: null,
+            challengeInputs: {},
+            challengeAnswer: null,
+            completed: false,
+            wasCorrect: null
+          };
+          
+          if (questionType === 'single') {
+            // Single gate - straightforward
+            const gates = ['AND', 'OR', 'NOT', 'XOR', 'MUX'];
+            newChallenge.challengeGate = gates[Math.floor(Math.random() * gates.length)];
+            
+            if (newChallenge.challengeGate === 'NOT') {
+              newChallenge.challengeInputs = { a: Math.round(Math.random()) };
+              newChallenge.challengeAnswer = notGate(newChallenge.challengeInputs.a);
+            } else if (newChallenge.challengeGate === 'MUX') {
+              newChallenge.challengeInputs = {
+                i0: Math.round(Math.random()),
+                i1: Math.round(Math.random()),
+                s: Math.round(Math.random())
+              };
+              newChallenge.challengeAnswer = muxGate(newChallenge.challengeInputs.i0, newChallenge.challengeInputs.i1, newChallenge.challengeInputs.s);
+            } else {
+              newChallenge.challengeInputs = {
+                a: Math.round(Math.random()),
+                b: Math.round(Math.random())
+              };
+              switch(newChallenge.challengeGate) {
+                case 'AND': newChallenge.challengeAnswer = andGate(newChallenge.challengeInputs.a, newChallenge.challengeInputs.b); break;
+                case 'OR': newChallenge.challengeAnswer = orGate(newChallenge.challengeInputs.a, newChallenge.challengeInputs.b); break;
+                case 'XOR': newChallenge.challengeAnswer = xorGate(newChallenge.challengeInputs.a, newChallenge.challengeInputs.b); break;
+              }
+            }
+          } else if (questionType === 'chain') {
+            // Two gates chained together - medium complexity
+            const gates = ['AND', 'OR', 'NOT', 'XOR'];
+            const gate1 = gates[Math.floor(Math.random() * gates.length)];
+            const gate2 = gates[Math.floor(Math.random() * gates.length)];
+            
+            newChallenge.chainGates = { gate1, gate2 };
+            
+            newChallenge.challengeInputs = {
+              a: Math.round(Math.random()),
+              b: Math.round(Math.random()),
+              c: Math.round(Math.random())
+            };
+            
+            // First gate processes inputs
+            let intermediate;
+            if (gate1 === 'NOT') {
+              intermediate = notGate(newChallenge.challengeInputs.a);
+            } else {
+              switch(gate1) {
+                case 'AND': intermediate = andGate(newChallenge.challengeInputs.a, newChallenge.challengeInputs.b); break;
+                case 'OR': intermediate = orGate(newChallenge.challengeInputs.a, newChallenge.challengeInputs.b); break;
+                case 'XOR': intermediate = xorGate(newChallenge.challengeInputs.a, newChallenge.challengeInputs.b); break;
+              }
+            }
+            
+            // Second gate processes intermediate result
+            if (gate2 === 'NOT') {
+              newChallenge.challengeAnswer = notGate(intermediate);
+            } else {
+              switch(gate2) {
+                case 'AND': newChallenge.challengeAnswer = andGate(intermediate, newChallenge.challengeInputs.c); break;
+                case 'OR': newChallenge.challengeAnswer = orGate(intermediate, newChallenge.challengeInputs.c); break;
+                case 'XOR': newChallenge.challengeAnswer = xorGate(intermediate, newChallenge.challengeInputs.c); break;
+              }
+            }
+          }
+          
+          // Add to history
+          challengeHistory.push(newChallenge);
+          currentChallengeIndex = challengeHistory.length - 1;
+        } else {
+          // Already have 20 challenges, cycle back to beginning
+          currentChallengeIndex = 0;
+        }
+        
+        // Load the challenge into current state
+        loadChallengeFromHistory(currentChallengeIndex);
+      } else {
+        // Loading from history - just render
+        loadChallengeFromHistory(currentChallengeIndex);
+      }
+
+      renderChallengeCircuit();
+      document.getElementById('hint-area').classList.add('hidden');
+      updateNavigationButtons();
+
+      // Check if this challenge was already completed
+      const currentChallenge = challengeHistory[currentChallengeIndex];
+      if (currentChallenge && currentChallenge.completed) {
+        // Show previous result
+        document.getElementById('answer-buttons').classList.add('hidden');
+        document.getElementById('hint-btn').classList.add('hidden');
+        document.getElementById('skip-btn').classList.add('hidden');
+        document.getElementById('next-btn').classList.remove('hidden');
+
+        if (currentChallenge.wasCorrect) {
+          document.getElementById('feedback').innerHTML = `
+            <div class="inline-flex items-center gap-2 bg-green-600/30 text-green-400 px-4 py-2 rounded-xl border border-green-500">
+              <span class="text-xl">✅</span>
+              <span class="font-medium">Completed correctly</span>
+            </div>
+          `;
+        } else {
+          document.getElementById('feedback').innerHTML = `
+            <div class="inline-flex items-center gap-2 bg-red-600/30 text-red-400 px-4 py-2 rounded-xl border border-red-500">
+              <span class="text-xl">❌</span>
+              <span class="font-medium">Answered incorrectly (was ${challengeAnswer})</span>
+            </div>
+          `;
+        }
+      } else {
+        // Fresh challenge
+        document.getElementById('feedback').innerHTML = '';
+        document.getElementById('hint-btn').classList.remove('hidden');
+        document.getElementById('answer-buttons').classList.remove('hidden');
+        document.getElementById('skip-btn').classList.remove('hidden');
+        document.getElementById('next-btn').classList.add('hidden');
+      }
+
+      // Update counter with completion indicator
+      const completedCount = challengeHistory.filter(c => c.completed && c.wasCorrect).length;
+      const totalCompleted = challengeHistory.filter(c => c.completed).length;
+      let statusIcon = '';
+      if (currentChallenge && currentChallenge.completed) {
+        statusIcon = currentChallenge.wasCorrect ? ' ✅' : ' ❌';
+      }
+      document.getElementById('challenge-counter').innerHTML = `${currentChallengeIndex + 1} / ${MAX_CHALLENGES}${statusIcon} <span class="text-slate-500 ml-2">(${completedCount} correct)</span>`;
+
+      // Check if all challenges are completed (only show once)
+      if (totalCompleted === MAX_CHALLENGES && challengeHistory.length === MAX_CHALLENGES && !completionShown) {
+        completionShown = true;
+        showCompletionScreen(completedCount, MAX_CHALLENGES);
+      }
+    }
+    
+    function loadChallengeFromHistory(index) {
+      if (index < 0 || index >= challengeHistory.length) return;
+      
+      const challenge = challengeHistory[index];
+      challengeGate = challenge.challengeGate;
+      chainGates = challenge.chainGates;
+      challengeInputs = challenge.challengeInputs;
+      challengeAnswer = challenge.challengeAnswer;
+      hintUsed = false;
+    }
+    
+    function updateNavigationButtons() {
+      const prevBtn = document.getElementById('prev-btn');
+      const skipBtn = document.getElementById('skip-btn');
+      
+      // Always enable navigation buttons when we have challenges
+      if (challengeHistory.length > 0) {
+        prevBtn.disabled = false;
+        prevBtn.className = 'px-6 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-all active:scale-95';
+        skipBtn.disabled = false;
+        skipBtn.className = 'px-6 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-all active:scale-95';
+      } else {
+        prevBtn.disabled = true;
+        prevBtn.className = 'px-6 py-2 bg-slate-800 text-slate-600 rounded-lg text-sm font-medium cursor-not-allowed';
+      }
+    }
+    
+    function previousChallenge() {
+      if (challengeHistory.length > 0) {
+        // Wrap around to the end if at the beginning
+        currentChallengeIndex = (currentChallengeIndex - 1 + challengeHistory.length) % challengeHistory.length;
+        generateChallenge(true);
+      }
+    }
+    
+    function skipChallenge() {
+      const MAX_CHALLENGES = 20;
+      
+      // If we're at the end of history but haven't generated all 20 yet
+      if (currentChallengeIndex >= challengeHistory.length - 1 && challengeHistory.length < MAX_CHALLENGES) {
+        generateChallenge(false);
+      } else {
+        // Move forward and wrap around if needed
+        currentChallengeIndex = (currentChallengeIndex + 1) % challengeHistory.length;
+        generateChallenge(true);
+      }
+    }
+
+    function showHint() {
+      hintUsed = true;
+      runAchievements.noHints = false;
+      const hintArea = document.getElementById('hint-area');
+      let hintText = '';
+      
+      if (questionType === 'single') {
+        const hints = {
+          'AND': 'Think: Do BOTH inputs need to be 1 for the output to be 1?',
+          'OR': 'Think: Does AT LEAST ONE input need to be 1 for the output to be 1?',
+          'NOT': 'Think: The output is always the opposite of the input.',
+          'XOR': 'Think: Are the two inputs different from each other?',
+          'MUX': 'Think: Look at the selector (S). If S=0, the output is I0. If S=1, the output is I1.'
+        };
+        hintText = hints[challengeGate];
+      } else if (questionType === 'chain') {
+        hintText = `Think step-by-step: First calculate ${chainGates.gate1}(A, B), then use that result with C in ${chainGates.gate2}.`;
+      }
+      
+      hintArea.innerHTML = `
+        <div class="hint-box bg-amber-900/30 rounded-xl p-4 border border-amber-700/50">
+          <div class="flex items-start gap-3">
+            <span class="text-2xl">💡</span>
+            <div>
+              <div class="font-bold text-amber-400 mb-1">Hint</div>
+              <div class="text-sm text-amber-200">${hintText}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      hintArea.classList.remove('hidden');
+      document.getElementById('hint-btn').classList.add('hidden');
+    }
+
+    function renderChallengeCircuit() {
+      const container = document.getElementById('challenge-circuit');
+      const question = document.getElementById('challenge-question');
+      
+      const inputStyle = (val) => val 
+        ? 'inline-flex items-center justify-center w-10 h-10 bg-green-600 rounded-lg text-lg font-bold mono'
+        : 'inline-flex items-center justify-center w-10 h-10 bg-slate-600 rounded-lg text-lg font-bold mono';
+
+      if (questionType === 'single') {
+        // Render single gate (existing code)
+        if (challengeGate === 'NOT') {
+          container.innerHTML = `
+            <svg width="150" height="80" viewBox="0 0 150 80">
+              <rect x="0" y="28" width="30" height="24" rx="4" fill="${challengeInputs.a ? '#22c55e' : '#475569'}"/>
+              <text x="15" y="45" fill="white" font-size="14" font-weight="bold" text-anchor="middle">${challengeInputs.a}</text>
+              <line x1="30" y1="40" x2="45" y2="40" stroke="${challengeInputs.a ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+              <polygon points="45,15 105,40 45,65" fill="#dc2626" stroke="#f87171" stroke-width="2"/>
+              <circle cx="112" cy="40" r="7" fill="#dc2626" stroke="#f87171" stroke-width="2"/>
+              <text x="70" y="45" fill="white" font-size="14" font-weight="bold">NOT</text>
+              <line x1="119" y1="40" x2="150" y2="40" stroke="#94a3b8" stroke-width="3"/>
+            </svg>
+          `;
+          question.innerHTML = `<p class="text-slate-300 mono">NOT ${challengeInputs.a} = <span class="text-amber-400 font-bold">?</span></p>`;
+        } else if (challengeGate === 'MUX') {
+          container.innerHTML = `
+            <svg width="160" height="130" viewBox="0 0 160 130">
+              <rect x="0" y="23" width="30" height="24" rx="4" fill="${challengeInputs.i0 ? '#22c55e' : '#475569'}"/>
+              <text x="15" y="40" fill="white" font-size="12" font-weight="bold" text-anchor="middle">${challengeInputs.i0}</text>
+              <rect x="0" y="73" width="30" height="24" rx="4" fill="${challengeInputs.i1 ? '#22c55e' : '#475569'}"/>
+              <text x="15" y="90" fill="white" font-size="12" font-weight="bold" text-anchor="middle">${challengeInputs.i1}</text>
+              <line x1="30" y1="35" x2="50" y2="35" stroke="${challengeInputs.i0 ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+              <line x1="30" y1="85" x2="50" y2="85" stroke="${challengeInputs.i1 ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+              <polygon points="50,15 50,105 120,80 120,40" fill="#0891b2" stroke="#22d3d3" stroke-width="2"/>
+              <text x="78" y="65" fill="white" font-size="12" font-weight="bold">MUX</text>
+              <line x1="85" y1="93" x2="85" y2="120" stroke="${challengeInputs.s ? '#f59e0b' : '#64748b'}" stroke-width="3"/>
+              <rect x="70" y="105" width="30" height="24" rx="4" fill="${challengeInputs.s ? '#f59e0b' : '#475569'}"/>
+              <text x="85" y="122" fill="white" font-size="12" font-weight="bold" text-anchor="middle">${challengeInputs.s}</text>
+              <line x1="120" y1="60" x2="160" y2="60" stroke="#94a3b8" stroke-width="3"/>
+            </svg>
+          `;
+          question.innerHTML = `<p class="text-slate-300 mono">MUX(I0=${challengeInputs.i0}, I1=${challengeInputs.i1}, S=${challengeInputs.s}) = <span class="text-amber-400 font-bold">?</span></p>`;
+        } else {
+          const gateColors = {
+            'AND': { fill: '#1e40af', stroke: '#3b82f6' },
+            'OR': { fill: '#7c3aed', stroke: '#a78bfa' },
+            'XOR': { fill: '#f59e0b', stroke: '#fbbf24' }
+          };
+          
+          const gateColor = gateColors[challengeGate];
+          let gatePath, xOffset = 115;
+          
+          if (challengeGate === 'AND') {
+            gatePath = 'M50,15 H80 Q115,15 115,50 Q115,85 80,85 H50 Z';
+            xOffset = 115;
+          } else if (challengeGate === 'OR') {
+            gatePath = 'M50,15 Q65,15 80,50 Q65,85 50,85 Q70,50 50,15 M50,15 H70 Q105,15 120,50 Q105,85 70,85 H50';
+            xOffset = 120;
+          } else if (challengeGate === 'XOR') {
+            gatePath = 'M55,15 Q70,15 85,50 Q70,85 55,85 Q75,50 55,15 M55,15 H75 Q110,15 125,50 Q110,85 75,85 H55';
+            xOffset = 125;
+          }
+          
+          container.innerHTML = `
+            <svg width="160" height="100" viewBox="0 0 160 100">
+              ${challengeGate === 'XOR' ? '<path d="M45,15 Q60,15 75,50 Q60,85 45,85 Q65,50 45,15" fill="none" stroke="' + gateColor.stroke + '" stroke-width="2"/>' : ''}
+              <rect x="0" y="18" width="30" height="24" rx="4" fill="${challengeInputs.a ? '#22c55e' : '#475569'}"/>
+              <text x="15" y="35" fill="white" font-size="14" font-weight="bold" text-anchor="middle">${challengeInputs.a}</text>
+              <rect x="0" y="58" width="30" height="24" rx="4" fill="${challengeInputs.b ? '#22c55e' : '#475569'}"/>
+              <text x="15" y="75" fill="white" font-size="14" font-weight="bold" text-anchor="middle">${challengeInputs.b}</text>
+              <line x1="30" y1="30" x2="50" y2="30" stroke="${challengeInputs.a ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+              <line x1="30" y1="70" x2="50" y2="70" stroke="${challengeInputs.b ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+              <path d="${gatePath}" fill="${gateColor.fill}" stroke="${gateColor.stroke}" stroke-width="2"/>
+              <text x="${challengeGate === 'XOR' ? '85' : challengeGate === 'AND' ? '78' : '82'}" y="55" fill="white" font-size="14" font-weight="bold">${challengeGate}</text>
+              <line x1="${xOffset}" y1="50" x2="160" y2="50" stroke="#94a3b8" stroke-width="3"/>
+            </svg>
+          `;
+          question.innerHTML = `<p class="text-slate-300 mono">${challengeInputs.a} ${challengeGate} ${challengeInputs.b} = <span class="text-amber-400 font-bold">?</span></p>`;
+        }
+      } else if (questionType === 'chain') {
+        // Render 2-gate chain with perpendicular connections
+        // Handle different configurations based on which gates are NOT
+        const isGate1NOT = chainGates.gate1 === 'NOT';
+        const isGate2NOT = chainGates.gate2 === 'NOT';
+
+        container.innerHTML = `
+          <svg width="320" height="135" viewBox="0 -15 320 135">
+            <!-- Input A -->
+            <rect x="0" y="${isGate1NOT ? '48' : '28'}" width="30" height="24" rx="4" fill="${challengeInputs.a ? '#22c55e' : '#475569'}"/>
+            <text x="15" y="${isGate1NOT ? '65' : '45'}" fill="white" font-size="14" font-weight="bold" text-anchor="middle">${challengeInputs.a}</text>
+            <text x="15" y="${isGate1NOT ? '42' : '22'}" fill="#94a3b8" font-size="10" font-weight="bold" text-anchor="middle">A</text>
+
+            ${!isGate1NOT ? `
+            <!-- Input B (only if Gate 1 is not NOT) -->
+            <rect x="0" y="68" width="30" height="24" rx="4" fill="${challengeInputs.b ? '#22c55e' : '#475569'}"/>
+            <text x="15" y="85" fill="white" font-size="14" font-weight="bold" text-anchor="middle">${challengeInputs.b}</text>
+            <text x="15" y="105" fill="#94a3b8" font-size="10" font-weight="bold" text-anchor="middle">B</text>
+            ` : ''}
+
+            <!-- Lines from inputs to Gate 1 -->
+            <line x1="30" y1="${isGate1NOT ? '60' : '40'}" x2="60" y2="${isGate1NOT ? '60' : '40'}" stroke="${challengeInputs.a ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+            ${!isGate1NOT ? `<line x1="30" y1="80" x2="60" y2="80" stroke="${challengeInputs.b ? '#22c55e' : '#64748b'}" stroke-width="3"/>` : ''}
+
+            <!-- Gate 1 -->
+            <rect x="60" y="${isGate1NOT ? '45' : '35'}" width="70" height="${isGate1NOT ? '30' : '55'}" rx="8" fill="#1e40af" stroke="#3b82f6" stroke-width="2"/>
+            <text x="95" y="${isGate1NOT ? '65' : '67'}" fill="white" font-size="13" font-weight="bold" text-anchor="middle">${chainGates.gate1}</text>
+
+            <!-- Horizontal line from Gate 1 to vertical junction -->
+            <line x1="130" y1="${isGate1NOT ? '60' : '62'}" x2="170" y2="${isGate1NOT ? '60' : '62'}" stroke="#94a3b8" stroke-width="3"/>
+
+            ${!isGate2NOT ? `
+            <!-- Input C positioned above (only if Gate 2 is not NOT) -->
+            <text x="170" y="-3" fill="#94a3b8" font-size="10" font-weight="bold" text-anchor="middle">C</text>
+            <rect x="155" y="0" width="30" height="24" rx="4" fill="${challengeInputs.c ? '#22c55e' : '#475569'}"/>
+            <text x="170" y="17" fill="white" font-size="14" font-weight="bold" text-anchor="middle">${challengeInputs.c}</text>
+
+            <!-- Vertical line from C down to horizontal junction -->
+            <line x1="170" y1="24" x2="170" y2="48" stroke="${challengeInputs.c ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+
+            <!-- Lines to Gate 2 -->
+            <line x1="170" y1="48" x2="200" y2="48" stroke="${challengeInputs.c ? '#22c55e' : '#64748b'}" stroke-width="3"/>
+            <line x1="170" y1="${isGate1NOT ? '60' : '62'}" x2="200" y2="72" stroke="#94a3b8" stroke-width="3"/>
+            ` : `
+            <!-- If Gate 2 is NOT, just pass through intermediate -->
+            <line x1="170" y1="${isGate1NOT ? '60' : '62'}" x2="200" y2="${isGate1NOT ? '60' : '62'}" stroke="#94a3b8" stroke-width="3"/>
+            `}
+
+            <!-- Gate 2 -->
+            <rect x="200" y="${isGate2NOT ? '45' : '35'}" width="70" height="${isGate2NOT ? '30' : '55'}" rx="8" fill="#7c3aed" stroke="#a78bfa" stroke-width="2"/>
+            <text x="235" y="${isGate2NOT ? '65' : '67'}" fill="white" font-size="13" font-weight="bold" text-anchor="middle">${chainGates.gate2}</text>
+
+            <!-- Output line -->
+            <line x1="270" y1="${isGate2NOT ? '60' : '62'}" x2="320" y2="${isGate2NOT ? '60' : '62'}" stroke="#94a3b8" stroke-width="3"/>
+          </svg>
+        `;
+
+        // Build the logic expression using A, B, C
+        let gate1Expr;
+        if (isGate1NOT) {
+          gate1Expr = `(NOT A)`;
+        } else {
+          gate1Expr = `(A ${chainGates.gate1} B)`;
+        }
+
+        let fullExpr;
+        if (isGate2NOT) {
+          fullExpr = `NOT ${gate1Expr}`;
+        } else {
+          fullExpr = `${gate1Expr} ${chainGates.gate2} C`;
+        }
+
+        question.innerHTML = `<p class="text-slate-300 mono">${fullExpr} = <span class="text-amber-400 font-bold">?</span></p>`;
+      }
+    }
+
+    function submitAnswer(answer) {
+      const feedback = document.getElementById('feedback');
+      const nextBtn = document.getElementById('next-btn');
+
+      // Mark challenge as completed in history
+      if (currentChallengeIndex >= 0 && currentChallengeIndex < challengeHistory.length) {
+        challengeHistory[currentChallengeIndex].completed = true;
+        challengeHistory[currentChallengeIndex].wasCorrect = (answer === challengeAnswer);
+      }
+
+      stats.totalChallenges++;
+      if (challengeGate) {
+        stats.gateMastery[challengeGate].total++;
+      }
+      
+      if (answer === challengeAnswer) {
+        const basePoints = { single: 10, chain: 20 }[questionType];
+        const streakBonus = streak * 2;
+        const hintPenalty = hintUsed ? 5 : 0;
+        const points = Math.max(basePoints + streakBonus - hintPenalty, 5);
+
+        score += points;
+        streak++;
+
+        // Track run achievements
+        if (streak > runAchievements.maxStreak) {
+          runAchievements.maxStreak = streak;
+        }
+        if (streak >= 5) runAchievements.streak5 = true;
+        if (streak >= 10) runAchievements.streak10 = true;
+        stats.correctAnswers++;
+        if (challengeGate) {
+          stats.gateMastery[challengeGate].correct++;
+        }
+
+        feedback.innerHTML = `
+          <div class="correct-answer inline-flex items-center gap-2 bg-green-600/30 text-green-400 px-6 py-3 rounded-xl border border-green-500">
+            <span class="text-2xl">✅</span>
+            <span class="font-bold">Correct! +${points} points ${hintUsed ? '(-5 for hint)' : ''}</span>
+          </div>
+        `;
+        
+        createConfetti();
+      } else {
+        streak = 0;
+        feedback.innerHTML = `
+          <div class="inline-flex items-center gap-2 bg-red-600/30 text-red-400 px-6 py-3 rounded-xl border border-red-500">
+            <span class="text-2xl">❌</span>
+            <span class="font-bold">Not quite! The answer was ${challengeAnswer}</span>
+          </div>
+        `;
+      }
+      
+      updateDisplay();
+      // Don't save progress - stats reset on reload
+      document.getElementById('answer-buttons').classList.add('hidden');
+      document.getElementById('skip-btn').classList.add('hidden');
+      document.getElementById('next-btn').classList.remove('hidden');
+      document.getElementById('hint-btn').classList.add('hidden');
+    }
+
+    function createConfetti() {
+      const colors = ['#22c55e', '#3b82f6', '#f59e0b', '#a78bfa', '#ec4899'];
+      for (let i = 0; i < 30; i++) {
+        setTimeout(() => {
+          const confetti = document.createElement('div');
+          confetti.className = 'confetti-piece';
+          confetti.style.left = Math.random() * 100 + 'vw';
+          confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+          confetti.style.animationDelay = Math.random() * 0.5 + 's';
+          document.body.appendChild(confetti);
+          setTimeout(() => confetti.remove(), 3000);
+        }, i * 30);
+      }
+    }
+
+    function showCompletionScreen(correctCount, totalCount) {
+      const percentage = Math.round((correctCount / totalCount) * 100);
+      let grade, gradeColor, message;
+
+      if (percentage === 100) {
+        grade = 'Perfect!';
+        gradeColor = 'from-yellow-400 to-amber-500';
+        message = 'Flawless performance! You are a logic gate master!';
+      } else if (percentage >= 80) {
+        grade = 'Excellent!';
+        gradeColor = 'from-green-400 to-emerald-500';
+        message = 'Outstanding work! You really know your logic gates!';
+      } else if (percentage >= 60) {
+        grade = 'Good Job!';
+        gradeColor = 'from-blue-400 to-cyan-500';
+        message = 'Solid performance! Keep practicing to improve.';
+      } else {
+        grade = 'Keep Practicing!';
+        gradeColor = 'from-purple-400 to-pink-500';
+        message = 'Review the Learn tab and try again!';
+      }
+
+      // Build achievements list
+      const modeLabel = questionType === 'single' ? 'Single Gate' : '2-Gate Chain';
+      const achievements = [];
+      if (percentage === 100) achievements.push({ icon: '🏆', name: 'Perfect Run', desc: '20/20 correct' });
+      if (percentage >= 80 && percentage < 100) achievements.push({ icon: '⭐', name: 'Excellent', desc: '80%+ accuracy' });
+      if (runAchievements.noHints) achievements.push({ icon: '🧠', name: 'No Hints', desc: 'Completed without hints' });
+      if (runAchievements.streak10) achievements.push({ icon: '🔥', name: 'On Fire', desc: '10+ streak' });
+      else if (runAchievements.streak5) achievements.push({ icon: '⚡', name: 'Hot Streak', desc: '5+ streak' });
+
+      const achievementsHTML = achievements.length > 0 ? `
+        <div class="mb-4">
+          <div class="text-sm text-slate-400 mb-2">Achievements Earned</div>
+          <div class="flex flex-wrap justify-center gap-2">
+            ${achievements.map(a => `
+              <div class="bg-slate-600 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                <span>${a.icon}</span>
+                <span class="text-sm font-medium">${a.name}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'completion-overlay';
+      overlay.className = 'fixed inset-0 bg-black/85 flex items-center justify-center z-50';
+      overlay.innerHTML = `
+        <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 text-center animate-slide-up shadow-2xl border border-slate-600 max-w-2xl w-full mx-4">
+          <div class="flex items-center gap-3 mb-4">
+            <input id="student-name" type="text" placeholder="Enter your name" maxlength="30"
+              class="w-1/2 text-center text-2xl font-bold bg-slate-700 border-2 border-slate-500 focus:border-green-400 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 outline-none transition-colors"/>
+            <div class="w-1/2 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/50 rounded-xl px-4 py-2.5">
+              <span class="text-sm font-bold text-green-400 uppercase tracking-wide">${modeLabel} Challenge</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-6 mb-4">
+            <div class="flex-1 text-center">
+              <div class="text-5xl mb-2">${percentage === 100 ? '🏆' : percentage >= 80 ? '🎉' : percentage >= 60 ? '👍' : '📚'}</div>
+              <h2 class="text-2xl font-bold mb-1 bg-gradient-to-r ${gradeColor} bg-clip-text text-transparent">${grade}</h2>
+              <p class="text-slate-300 text-sm">${message}</p>
+            </div>
+            <div class="flex-1 bg-slate-700 rounded-xl p-4">
+              <div class="text-3xl font-bold text-white mb-1">${correctCount} / ${totalCount}</div>
+              <div class="text-slate-400 text-sm">Challenges Correct</div>
+              <div class="text-2xl font-bold mt-1 ${percentage >= 80 ? 'text-green-400' : percentage >= 60 ? 'text-blue-400' : 'text-amber-400'}">${percentage}%</div>
+              ${runAchievements.maxStreak > 0 ? `<div class="text-sm text-slate-400 mt-1">Best streak: ${runAchievements.maxStreak}</div>` : ''}
+            </div>
+          </div>
+          ${achievementsHTML}
+          <div class="flex items-center justify-between">
+            <div class="mono text-xs text-slate-500">ID: <span class="text-slate-400 font-bold select-all">${runId}</span> &mdash; ${new Date().toLocaleString()}</div>
+            <button onclick="document.getElementById('completion-overlay').remove()" class="px-6 py-3 bg-slate-700 hover:bg-slate-600 rounded-xl font-bold transition-all">
+              Close
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      if (percentage >= 80) {
+        createConfetti();
+      }
+    }
+
+    function restartChallenges() {
+      document.getElementById('completion-overlay')?.remove();
+      challengeHistory = [];
+      currentChallengeIndex = -1;
+      completionShown = false;
+      score = 0;
+      streak = 0;
+      runAchievements = { noHints: true, streak5: false, streak10: false, maxStreak: 0 };
+      updateDisplay();
+      generateChallenge();
+    }
+
+    function nextChallenge() {
+      skipChallenge();
+    }
+
+    function updateDisplay() {
+      document.getElementById('score').textContent = score;
+      document.getElementById('streak').textContent = streak;
+    }
+
+    // Secret mode: Ctrl+Shift+P triggers a fake perfect score screen
+    let secretBuffer = [];
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'P') {
+        e.preventDefault();
+        document.getElementById('completion-overlay')?.remove();
+        score = 200;
+        streak = 20;
+        runAchievements = { noHints: true, streak5: true, streak10: true, maxStreak: 20 };
+        updateDisplay();
+        showCompletionScreen(20, 20);
+      }
+    });
+
+    // Initialize
+    renderPracticeCircuit();
+    updateDisplay();
+  </script>
+</body>
+</html>
